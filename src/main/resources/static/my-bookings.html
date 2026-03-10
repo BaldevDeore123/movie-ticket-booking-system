@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🎟️ My Bookings</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body class="container mt-4">
+  <h2 class="text-center text-primary mb-4">📋 My Bookings</h2>
+  <table class="table table-bordered">
+    <thead class="table-secondary">
+      <tr>
+        <th>Event Name</th>
+        <th>Date</th>
+        <th>Seats</th>
+        <th>Amount Paid</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="bookingTable">
+      <tr><td colspan="5" class="text-center">Loading...</td></tr>
+    </tbody>
+  </table>
+
+  <div class="text-center mt-4">
+    <a href="/" class="btn btn-outline-primary">🏠 Home</a>
+    <a href="/logout" class="btn btn-outline-danger">Logout</a>
+  </div>
+
+  <script>
+    const userId = localStorage.getItem("userId");
+
+    if (!userId) {
+      alert("🔒 Please login first.");
+      window.location.href = "/login.html";
+    }
+
+    fetch(`/api/bookings/user/${userId}`)
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to load bookings");
+        return res.json();
+      })
+      .then(bookings => {
+        const tbody = document.getElementById("bookingTable");
+        tbody.innerHTML = "";
+
+        if (!bookings || bookings.length === 0) {
+          tbody.innerHTML = "<tr><td colspan='5' class='text-center'>No bookings found.</td></tr>";
+          return;
+        }
+
+        bookings.forEach(b => {
+          const event = b.event || {};
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${event.name || "N/A"}</td>
+            <td>${event.date || "N/A"}</td>
+            <td>${b.seats || "N/A"}</td>
+            <td>₹${b.paymentAmount || "0.00"}</td>
+            <td>
+              <button class="btn btn-sm btn-danger" onclick="cancelBooking(${b.id})">Cancel</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById("bookingTable").innerHTML =
+          "<tr><td colspan='5' class='text-danger text-center'>❌ Error loading bookings</td></tr>";
+      });
+
+    function cancelBooking(id) {
+      if (!confirm("Are you sure you want to cancel this booking?")) return;
+
+      fetch(`/api/bookings/${id}`, { method: "DELETE" })
+        .then(() => {
+          alert("✅ Booking cancelled!");
+          location.reload();
+        })
+        .catch(() => {
+          alert("❌ Failed to cancel booking.");
+        });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎟️ Ticket Booking</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-4">
+  <h2 class="text-center text-primary">🎭 Available Events</h2>
+
+  <table class="table table-bordered mt-4">
+    <thead class="table-secondary">
+      <tr>
+        <th>Event Name</th>
+        <th>Date</th>
+        <th>Total Seats</th>
+        <th>Booked Seats</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="eventTableBody">
+      <!-- Filled dynamically -->
+    </tbody>
+  </table>
+
+  <div class="text-end">
+    <button class="btn btn-outline-danger" onclick="logout()">Logout</button>
+  </div>
+
+  <script>
+    const userId = localStorage.getItem("userId");
+
+    if (!userId) {
+      alert("🔒 Please login first.");
+      window.location.href = "/login.html";
+    }
+
+    fetch("/api/events")
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to load events");
+        return res.json();
+      })
+      .then(events => {
+        const tbody = document.getElementById("eventTableBody");
+
+        if (events.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">No events available</td></tr>`;
+          return;
+        }
+
+        events.forEach(event => {
+          const tr = document.createElement("tr");
+          const bookedCount = event.bookedSeats ? event.bookedSeats.split(",").length : 0;
+          tr.innerHTML = `
+            <td>${event.name}</td>
+            <td>${event.date}</td>
+            <td>${event.totalSeats}</td>
+            <td>${bookedCount}</td>
+            <td><a href="/book.html?eventId=${event.id}" class="btn btn-primary btn-sm">Book</a></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      })
+      .catch(err => {
+        console.error(err);
+        alert("❌ Failed to load events.");
+      });
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = "/login.html";
+    }
+  </script>
+</body>
+</html>

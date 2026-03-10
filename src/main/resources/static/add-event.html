@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title>Add Event</title></head>
+<body>
+<h2>Add New Event</h2>
+<form method="post" th:action="@{/admin/add-event}" th:object="${event}">
+    Name: <input type="text" th:field="*{name}" required/><br>
+    Date: <input type="text" th:field="*{date}" required/><br>
+    Tickets: <input type="number" th:field="*{availableTickets}" required/><br>
+    <button type="submit">Add</button>
+</form>
+<a href="/">Back</a>
+</body>
+</html>

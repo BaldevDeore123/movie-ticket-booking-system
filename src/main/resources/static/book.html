@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎟️ Ticket Booking</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .seat {
+      display: inline-block;
+      width: 50px;
+      height: 50px;
+      margin: 5px;
+      line-height: 50px;
+      text-align: center;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .available { background-color: #28a745; color: white; }
+    .booked { background-color: #dc3545; color: white; cursor: not-allowed; }
+    .selected { background-color: #ffc107 !important; color: black; }
+  </style>
+</head>
+<body class="container mt-4">
+  <h2 class="text-center text-primary">🎟️ Select Seats</h2>
+  <div id="eventDetails" class="mb-3 text-center text-secondary"></div>
+  <div id="seatGrid" class="mb-4 text-center"></div>
+
+  <div class="text-center mb-3">
+    <p><strong>Ticket Price:</strong> ₹<span id="ticketPrice">100</span></p>
+    <p><strong>Total Amount:</strong> ₹<span id="totalAmount">0</span></p>
+    <button class="btn btn-primary" onclick="bookSeats()">✅ Book Selected Seats</button>
+  </div>
+
+  <script>
+    const userId = localStorage.getItem("userId");
+    const eventId = new URLSearchParams(window.location.search).get("eventId");
+    const rows = ['A', 'B', 'C', 'D', 'E'];
+    const cols = 8;
+    const pricePerSeat = 100;
+    let bookedSeats = [];
+
+    // 🔐 Redirect to login if not logged in
+    if (!userId) {
+      alert("🔒 Please login to book tickets.");
+      window.location.href = "/login.html";
+    }
+
+    // 📡 Load event and render seats
+    fetch(`/api/events/${eventId}`)
+      .then(res => res.json())
+      .then(event => {
+        document.getElementById("eventDetails").innerHTML =
+          `<h4>${event.name}</h4><p>Date: ${event.date} | Total Seats: ${event.totalSeats}</p>`;
+
+        if (event.bookedSeats) {
+          bookedSeats = event.bookedSeats.split(",").map(s => s.trim());
+        }
+
+        renderSeatGrid();
+      })
+      .catch(() => alert("❌ Failed to load event"));
+
+    // 🎟️ Render seat grid
+    function renderSeatGrid() {
+      const grid = document.getElementById("seatGrid");
+      grid.innerHTML = "";
+      rows.forEach(row => {
+        for (let i = 1; i <= cols; i++) {
+          const seatId = row + i;
+          const div = document.createElement("div");
+          div.className = `seat ${bookedSeats.includes(seatId) ? "booked" : "available"}`;
+          div.textContent = seatId;
+          div.dataset.seat = seatId;
+
+          if (!bookedSeats.includes(seatId)) {
+            div.onclick = () => {
+              div.classList.toggle("selected");
+              updateTotal();
+            };
+          }
+
+          grid.appendChild(div);
+        }
+        grid.appendChild(document.createElement("br"));
+      });
+    }
+
+    // 💰 Update total amount
+    function updateTotal() {
+      const selected = document.querySelectorAll(".seat.selected").length;
+      document.getElementById("totalAmount").textContent = selected * pricePerSeat;
+    }
+
+    // ✅ Book selected seats
+    function bookSeats() {
+      const selectedSeats = Array.from(document.querySelectorAll(".seat.selected"))
+        .map(div => div.dataset.seat);
+
+      if (selectedSeats.length === 0) {
+        alert("❗ Please select at least one seat");
+        return;
+      }
+
+      const paymentAmount = selectedSeats.length * pricePerSeat;
+
+      console.log("Booking payload:", {
+        userId,
+        eventId,
+        seats: selectedSeats,
+        paymentAmount
+      });
+
+      fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: userId,
+          eventId: eventId,
+          seats: selectedSeats,
+          paymentAmount: paymentAmount
+        })
+      })
+      .then(res => {
+        if (!res.ok) return res.text().then(msg => { throw new Error(msg); });
+        return res.json();
+      })
+      .then(() => {
+        alert("🎉 Booking successful!");
+        window.location.href = "/my-bookings.html";
+      })
+      .catch(err => {
+        alert("❌ Booking failed: " + err.message);
+        console.error(err);
+      });
+    }
+  </script>
+</body>
+</html>
